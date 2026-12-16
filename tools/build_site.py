@@ -20,7 +20,8 @@ SKILL_FILES = (
     'references/data-contract.md', 'references/new-zealand.md', 'references/research.md',
     'scripts/visa_case.cjs', 'templates/dashboard.html',
 )
-SITE_FILES = ('favicon.svg', 'index.html', 'site-config.js', 'site.js', 'styles.css', 'translations.js')
+SITE_FILES = ('favicon.svg', 'journey.svg', 'purposes.svg', 'inter.woff2', 'inter-license.txt',
+               'index.html', 'site-config.js', 'site.js', 'styles.css', 'translations.js')
 PROJECT_FILES = (
     '.github/workflows/pages.yml', '.github/workflows/verify.yml', '.gitignore',
     '.openai/hosting.json', 'LICENSE', 'README.md', 'docs/PUBLISHING.md', 'docs/verification.md',
