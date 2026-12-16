@@ -6,6 +6,19 @@ const text = key => locales[language].text[key];
 function demoUrl(lang) {
   return './demos/nz-study/' + (lang === 'en' ? '' : lang + '/') + 'index.html';
 }
+const preview = document.querySelector('.demo-preview');
+const dashboard = preview.attachShadow({ mode: 'open' });
+// Fragment navigation cannot reach IDs inside the shadow tree.
+dashboard.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#task-"]');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const task = dashboard.getElementById(link.hash.slice(1));
+  if (!task) return;
+  event.preventDefault();
+  task.focus({ preventScroll: true });
+  task.scrollIntoView({ block: 'center' });
+});
+
 function setLanguage(next) {
   if (!Object.hasOwn(locales, next)) return;
   language = next;
@@ -18,9 +31,9 @@ function setLanguage(next) {
   document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', text(el.dataset.i18nAria)));
   document.title = text('pageTitle');
   document.querySelector('meta[name="description"]').content = text('metaDescription');
-  const frame = document.querySelector('iframe');
-  frame.title = text('iframeTitle');
-  frame.setAttribute('src', demoUrl(next));
+  const sample = document.getElementById('sample-' + next);
+  preview.lang = next;
+  if (sample) dashboard.replaceChildren(sample.content.cloneNode(true));
   document.querySelector('[data-i18n="openDemo"]').setAttribute('href', demoUrl(next));
   showPrompt(selectedPrompt);
   updateRepository();

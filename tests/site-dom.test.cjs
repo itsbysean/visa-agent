@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 function setup(config = {}) {
-  const dom = new JSDOM(fs.readFileSync(path.join(root, 'website/index.html'), 'utf8'), {runScripts:'outside-only',url:'https://example.org/visa-agent/'});
+  const dom = new JSDOM(fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8'), {runScripts:'outside-only',url:'https://example.org/visa-agent/'});
   dom.window.VISA_AGENT_CONFIG = config;
   dom.window.eval(fs.readFileSync(path.join(root,'website/translations.js'),'utf8'));
   dom.window.eval(fs.readFileSync(path.join(root,'website/site.js'),'utf8'));
@@ -42,8 +42,11 @@ test('all four languages update content, prompts, metadata and demo links', asyn
     assert.equal(doc.querySelector('#prompt-text').textContent,locale.prompts.family);
     assert.equal(doc.querySelector('#tab-family').getAttribute('aria-selected'),'true');
     const demoPath='./demos/nz-study/'+(language==='en'?'':language+'/')+'index.html';
-    assert.equal(doc.querySelector('iframe').getAttribute('src'),demoPath);
-    assert.equal(doc.querySelector('iframe').title,locale.text.iframeTitle);
+    const preview = doc.querySelector('.demo-preview');
+    assert.equal(preview.lang,language);
+    assert.equal(preview.getAttribute('aria-label'),locale.text.iframeTitle);
+    assert.equal(preview.shadowRoot.querySelectorAll('article.task').length,3);
+    assert.equal(preview.shadowRoot.querySelector('script, iframe'),null);
     assert.equal(doc.querySelector('[data-i18n="openDemo"]').getAttribute('href'),demoPath);
     for (const key of Object.keys(locale.prompts)) {
       doc.querySelector('#tab-'+key).click();
@@ -101,7 +104,7 @@ test('built homepage links, demo and downloadable skill resources exist', () => 
   const dom = new JSDOM(fs.readFileSync(path.join(root,'dist/index.html'),'utf8'));
   for (const el of dom.window.document.querySelectorAll('[href],[src]')) {
     const url=el.getAttribute('href') || el.getAttribute('src');
-    if (url.startsWith('./')) assert.ok(fs.existsSync(path.join(root,'dist',url)),url);
+    if (url.startsWith('./')) assert.ok(fs.existsSync(path.join(root,'dist',url.split('?')[0])),url);
   }
   const demo=fs.readFileSync(path.join(root,'dist/demos/nz-study/index.html'),'utf8');
   assert.match(demo,/value="33"/);assert.match(demo,/Not verified/);

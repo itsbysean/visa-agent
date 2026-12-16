@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the static GitHub Pages website, synthetic demo and downloadable bundles."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -41,6 +42,26 @@ def zip_public_files(source, output, files):
             archive.write(path, f'visa-agent/{name}')
 
 
+def embed_demo(page, language):
+    # Use only the bundled synthetic case. Keep standalone case files independent.
+    style = page.split('<style>', 1)[1].split('</style>', 1)[0].replace(':root', ':host')
+    body = page.split('<body>', 1)[1].split('</body>', 1)[0]
+    return f'<template id="sample-{language}"><style>{style}</style>{body}</template>'
+
+
+def version_assets(output):
+    # Include nested font and artwork URLs before computing the stylesheet version.
+    for name in ('styles.css', 'index.html'):
+        path = output / name
+        content = path.read_text(encoding='utf-8')
+        for asset in SITE_FILES:
+            ref = f'./{asset}"'
+            if ref in content:
+                digest = sha256((output / asset).read_bytes()).hexdigest()[:12]
+                content = content.replace(ref, f'./{asset}?v={digest}"')
+        path.write_text(content, encoding='utf-8')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', default='', help='Actual public GitHub owner/repository (optional)')
@@ -69,6 +90,7 @@ def main():
     plan['tasks'][2]['due_basis'] = {'evidence': 'Fictional planning target for comparing arrival options.'}
     translations = (ROOT / 'website/translations.js').read_text(encoding='utf-8')
     locales = json.loads(translations.removeprefix('window.VISA_AGENT_LOCALES = ').removesuffix(';\n'))
+    samples = []
     for language, locale in locales.items():
         localized_applicant = json.loads(json.dumps(applicant))
         localized_plan = json.loads(json.dumps(plan))
@@ -99,6 +121,11 @@ def main():
             ], check=True, stdout=subprocess.DEVNULL)
             for file in (drafts / 'nz-study-demo').iterdir():
                 shutil.copy2(file, demo / file.name)
+        samples.append(embed_demo((demo / 'index.html').read_text(encoding='utf-8'), language))
+    homepage = output / 'index.html'
+    html = homepage.read_text(encoding='utf-8')
+    homepage.write_text(html.replace('<!-- demo-templates -->', '\n'.join(samples)), encoding='utf-8')
+    version_assets(output)
     downloads = output / 'downloads'
     downloads.mkdir(exist_ok=True)
     zip_public_files(SKILL, downloads / 'visa-agent-skill.zip', SKILL_FILES)
