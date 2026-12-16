@@ -30,7 +30,7 @@ The project does not assume a repository owner or public URL. Enter the reposito
 3. Run Actions → **Publish homepage to GitHub Pages** → Run workflow.
 4. Deploy only after case, DOM and browser checks pass. The deployment URL appears in the workflow's `github-pages` environment result.
 
-The build uses `GITHUB_REPOSITORY` to set the homepage installation command. Relative paths support project Pages subpaths. The deployed `dist/` folder contains synthetic examples only. The build does not collect real case folders.
+The build uses `GITHUB_REPOSITORY` to set the homepage installation command. Relative paths support project Pages subpaths. The deployed `dist/` folder contains synthetic examples only. The builder uses explicit file lists in `tools/build_site.py` for the website and both ZIPs. Update these lists when adding public files. Keep private data out of listed files and the `dist/` directory.
 
 ## Reproduce screenshots
 

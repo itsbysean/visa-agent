@@ -25,6 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: python -m unittest discover -s tests
       - run: python tools/build_site.py --repository "$GITHUB_REPOSITORY"
       - run: npm run test:site
       - run: npx playwright install --with-deps chromium

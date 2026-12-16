@@ -66,6 +66,7 @@ tests/                     # Case data and homepage tests
 ```sh
 npm ci
 npm test
+python3 -m unittest discover -s tests
 npm run build -- --repository itsbysean/visa-agent
 npm run test:site
 npx playwright install chromium
