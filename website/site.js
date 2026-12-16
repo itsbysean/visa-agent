@@ -76,3 +76,24 @@ const configured = window.VISA_AGENT_CONFIG?.repository || '';
 if (configured) { document.getElementById('repository').value = configured; updateRepository(); }
 
 setLanguage('en');
+
+const menu = document.querySelector('.menu');
+const navigation = document.getElementById('navigation');
+function setMenu(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  navigation.classList.toggle('open', open);
+}
+menu.addEventListener('click', event => {
+  const open = menu.getAttribute('aria-expanded') !== 'true';
+  setMenu(open);
+  if (open && event.detail === 0) navigation.querySelector('a').focus();
+});
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target)) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && navigation.classList.contains('open')) {
+    setMenu(false);
+    menu.focus();
+  }
+});

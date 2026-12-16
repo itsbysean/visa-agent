@@ -7,43 +7,49 @@
 <title>{{name}} · {{title}}</title>
 <style>
 :root {
-  font-family: system-ui, -apple-system, sans-serif;
-  color: #232923;
-  background: #f8f7f3;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: #0a0a0a;
+  background: #fffaf0;
   line-height: 1.55;
-  --muted: #595f56;
-  --green: #264c34;
-  --line: #dedfd7;
-  --paper: #fffefa;
-  --soft: #f2f2eb;
+  --muted: #514a40;
+  --green: #1a3a3a;
+  --line: #ded7c7;
+  --paper: #fffaf0;
+  --soft: #f5f0e0;
+  --cut: inset 1px 2px #fffaf06b, 0 1px 1px #68321242, 1px 3px 0 #68321225, 3px 8px 12px #6832120c;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { max-width: 1160px; margin-inline: auto; padding: 32px clamp(16px, 4vw, 44px); }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: clamp(1.7rem, 4vw, 2.45rem); line-height: 1.18; font-weight: 650; }
+header { position: relative; padding-right: clamp(184px, 22vw, 260px); }
+.landscape { position: absolute; width: clamp(170px, 22vw, 250px); right: 0; bottom: 0; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.05em; line-height: 1.12; font-weight: 500; }
 h2 { font-size: 1.2rem; line-height: 1.35; }
 h3 { font-size: 0.98rem; font-weight: 650; }
 h1, h2, h3, p, li, .task-title, a { overflow-wrap: anywhere; }
-.brand { display: inline-flex; gap: 6px; color: var(--green); font-weight: 700; margin-bottom: 24px; }
+.brand { display: inline-flex; gap: 7px; align-items: center; font-size: 1.15rem; letter-spacing: -.04em; font-weight: 700; margin-bottom: 20px; }
 .case-meta { color: var(--muted); margin-block: 8px 24px; }
 .layout { display: grid; gap: 24px; align-items: start; }
 .checklist { min-width: 0; }
 .overview {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-  border: 1px solid var(--line); border-radius: 14px; background: var(--paper);
+  gap: 14px;
   margin-bottom: 24px;
 }
-.metric { padding: 14px 18px; }
-.metric + .metric { border-inline-start: 1px solid var(--line); }
+.metric { padding: 16px 20px; background: #b8a4ed; border-radius: 18px; box-shadow: var(--cut); }
+.metric + .metric { background: #a4d4c5; }
+.metric .metric-label, .metric .metric-note { color: var(--green); }
 .metric-label, .metric-note { color: var(--muted); font-size: 0.82rem; }
 .metric-value { color: var(--green); margin-block: 3px; font-size: clamp(1rem, 2vw, 1.32rem); font-weight: 700; }
 .metric-note:empty { display: none; }
 .next-actions {
   padding: 14px 16px; margin-bottom: 24px;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--green); color: var(--paper); border-radius: 16px; box-shadow: var(--cut);
 }
-.next-actions ol { margin: 8px 0 0; }
+.next-actions ol { margin: 8px 0 0; padding-inline-start: 22px; }
+.next-actions a, .next-actions .task-date { color: inherit; }
+.next-actions a:focus-visible { outline-color: #ffb084; outline-offset: 2px; }
 .next-actions li { padding: 5px 0; }
 .next-actions li > span { margin-inline-start: 8px; }
 .task-row:target { background: var(--soft); }
@@ -53,15 +59,15 @@ h1, h2, h3, p, li, .task-title, a { overflow-wrap: anywhere; }
 }
 progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: var(--green); }
 .hint { color: var(--muted); font-size: 0.85rem; margin-block: 5px 14px; }
-.phase, .questions { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.phase, .questions { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--cut); }
 .phase + .phase { margin-top: 12px; }
 .phase > h3, .archived > h2 {
   padding: 12px 16px; background: var(--soft);
-  border-radius: 11px 11px 0 0;
+  border-radius: 15px 15px 0 0;
 }
 .phase > h3::before {
   content: ""; display: inline-block; width: 7px; height: 7px;
-  border-radius: 50%; background: #718f65; margin-inline-end: 9px; vertical-align: 0.12em;
+  border-radius: 50%; background: #ff6b5a; margin-inline-end: 9px; vertical-align: 0.12em;
 }
 .task { border-top: 1px solid var(--line); }
 .task-row {
@@ -75,7 +81,7 @@ progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-col
 }
 .task-row:dir(rtl)::before { transform: rotate(135deg); }
 .task-details[open] > .task-row::before { transform: rotate(45deg); }
-.task-row:hover { background: #f8f8f2; }
+.task-row:hover { background: #faf5e8; }
 .task-row:focus-visible, a:focus-visible { outline: 2px solid #39664a; outline-offset: -2px; }
 .task-title { font-size: 0.94rem; font-weight: 620; }
 .task-date { font-size: 0.83rem; color: var(--muted); text-align: end; }
@@ -84,9 +90,9 @@ time { font-variant-numeric: tabular-nums; white-space: nowrap; }
   justify-self: end; padding: 3px 9px; border-radius: 999px;
   background: #edece8; color: #41453e; font-size: 0.76rem;
 }
-.done .badge { background: #e3efdf; color: #264d31; }
-.in_progress .badge { background: #e5edf6; color: #254d6a; }
-.needs_review .badge { background: #faeccd; color: #674909; }
+.done .badge { background: #a4d4c5; color: #264d31; }
+.in_progress .badge { background: #b8a4ed; color: #254d6a; }
+.needs_review .badge { background: #ffcf93; color: #674909; }
 .task-body {
   padding: 11px 14px; margin: 0 12px 12px; border-radius: 8px;
   background: var(--soft); font-size: 0.88rem;
@@ -99,7 +105,7 @@ time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .task-description, .task-body li { white-space: pre-wrap; }
 ul { padding-inline-start: 1.25rem; }
 a { color: var(--green); text-underline-offset: 3px; }
-.questions h2 { padding: 13px 16px; background: #f0eee5; border-radius: 11px 11px 0 0; }
+.questions h2 { padding: 13px 16px; background: #ffb084; border-radius: 15px 15px 0 0; }
 .questions ul { padding: 0 16px; margin: 0; list-style: none; }
 .questions li { padding: 11px 0; font-size: 0.9rem; }
 .questions li + li { border-top: 1px solid var(--line); }
@@ -109,8 +115,18 @@ footer { margin-top: 24px; font-size: 0.8rem; color: var(--muted); }
 @media (min-width: 860px) {
   .layout:has(.questions) { grid-template-columns: minmax(0, 1fr) minmax(220px, 29%); }
 }
+@media (max-width: 640px) {
+  header { padding-right: 0; }
+  .landscape { top: -22px; width: 106px; }
+  .brand { margin-bottom: 26px; }
+}
+@media (max-width: 360px) {
+  .overview { grid-template-columns: 1fr; }
+}
 @media (max-width: 460px) {
   .metric { padding: 12px; }
+  .overview { gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .metric-value time { white-space: normal; }
   .task-row { grid-template-columns: 8px minmax(0, 1fr) fit-content(42%); gap: 5px 9px; padding: 10px 12px; }
   .task-row::before { grid-area: 1 / 1; }
   .task-title { grid-area: 1 / 2; }
@@ -119,6 +135,8 @@ footer { margin-top: 24px; font-size: 0.8rem; color: var(--muted); }
 }
 @media print {
   :root { background: white; }
+  .landscape { display: none; }
+  .metric, .phase, .questions, .next-actions { box-shadow: none; color: var(--green); border: 1px solid var(--line); background: none; }
   main { max-width: none; padding: 0; }
   .layout:has(.questions) { display: block; }
   .questions { margin-top: 16px; }
@@ -131,7 +149,44 @@ footer { margin-top: 24px; font-size: 0.8rem; color: var(--muted); }
 <body>
 <main>
   <header>
-    <div class="brand" lang="en">Visa Agent <span aria-hidden="true">↗</span></div>
+    <div class="brand" lang="en"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="28" height="28" viewBox="0 0 48 48">
+ <path fill="#bf3d33" d="M3 18 46 4 30 46l-9-17z"/>
+ <path fill="#ff6b5a" d="M1 16 46 3 18 26Z"/>
+ <path fill="#ff4d8b" d="M24 27 46 3 32 43Z"/>
+ <path fill="#e8b94a" d="M18 26 46 3 24 27 16 37Z"/>
+</svg>
+Visa Agent</div>
+    <svg aria-hidden="true" class="landscape" viewBox="0 0 270 133">
+      <defs>
+        <filter id="cut" x="-30%" y="-50%" width="170%" height="210%">
+          <feDropShadow dx="1" dy="2" stdDeviation=".5" flood-color="#633626" flood-opacity=".55"/>
+          <feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#633626" flood-opacity=".23"/>
+        </filter>
+        <filter id="lip"><feDropShadow dx="1" dy="2" stdDeviation="1" flood-color="#633626" flood-opacity=".4"/></filter>
+      </defs>
+      <circle cx="70" cy="69" r="36" fill="#e8b94a" filter="url(#cut)"/>
+      <path d="M72 78Q161 15 132 55T163 45" stroke="#1a3a3a" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
+      <g filter="url(#cut)">
+        <path fill="#b8a4ed" d="M28 112 97 45 161 112Z"/>
+        <path fill="#9682ce" d="M97 45 161 112H106Z"/>
+        <path fill="#fffaf0" d="M64 77 97 45 126 75 100 68 93 79 84 69Z"/>
+        <path fill="#a4d4c5" d="M83 112Q196 46 251 112Z"/>
+        <path fill="#337864" d="M12 112Q65 74 166 112Z"/>
+        <path fill="#1a3a3a" d="M44 112 56 89H50L62 67 74 89H68L80 112ZM185 112 197 91H191L203 72 215 91H209L221 112Z"/>
+      </g>
+      <!-- Airliner with folded wings -->
+<g transform="translate(144 49) rotate(-19) scale(.48)" filter="url(#cut)">
+ <path fill="#e55040" d="M21 3 1-43H25L69 4ZM88 2 54-71H77L158 0Z"/>
+ <path fill="#fffbeb" d="M88 2 62-55H92L158 0Z"/>
+ <path fill="#ffe6cf" d="M0-6H182Q215-6 222 13Q221 30 151 31H51Q21 30 0-6Z"/>
+ <path fill="#fffaf0" d="M0-6H182Q215-6 222 13L220 16H20Z"/>
+ <path fill="#234549" d="M182-5H197L212 2H182Z"/>
+ <path d="M53 6H170" stroke="#1a3a3a" stroke-dasharray="1 15" stroke-width="7" stroke-linecap="round"/>
+ <path d="M34 21H216Q209 25 194 26H45Z" fill="#ff6b5a"/>
+ <path filter="url(#lip)" fill="#fffaf0" d="M106 14H161L69 80H42Z"/>
+ <path fill="#f15b49" d="M55 65H90L69 80H42Z"/>
+</g>
+    </svg>
     <h1>{{title}}</h1>
     <p class="case-meta">{{name}} · {{destination}} · {{purpose}}</p>
   </header>

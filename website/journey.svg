@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 530">
+<defs>
+ <filter id="cut" x="-50%" y="-50%" width="200%" height="210%" color-interpolation-filters="sRGB">
+  <feDropShadow dx="1" dy="2" stdDeviation=".4" flood-color="#61342c" flood-opacity=".75"/>
+  <feDropShadow dx="3" dy="4" stdDeviation="2" flood-color="#652f21" flood-opacity=".34"/>
+  <feDropShadow dx="6" dy="11" stdDeviation="8" flood-color="#583324" flood-opacity=".21"/>
+ </filter>
+ <filter id="fiber" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch" seed="17"/><feColorMatrix type="saturate" values="0" result="grain"/>
+  <feComposite in="grain" in2="SourceGraphic" operator="in" result="texture"/>
+  <feComponentTransfer in="texture"><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+  <feBlend in2="SourceGraphic" mode="overlay"/>
+ </filter>
+ <filter id="lip" x="-40%" y="-50%" width="200%" height="220%" color-interpolation-filters="sRGB">
+  <feDropShadow dx="-1" dy="-1.5" stdDeviation=".3" flood-color="#fff7da" flood-opacity=".75"/>
+  <feDropShadow dx="2" dy="3" stdDeviation="1.6" flood-color="#592223" flood-opacity=".44"/>
+ </filter>
+ <g id="cloud" filter="url(#cut)">
+  <path fill="#fffaf0" d="M0 45Q-4 20 28 22C38-9 80-8 88 24Q123 16 126 45Z"/>
+  <path fill="#f2e4d2" d="M0 45Q7 28 28 36Q50 14 68 36Q87 26 98 45Z"/>
+ </g>
+ <g id="pine" filter="url(#cut)">
+  <path fill="#713c2c" d="M-6 0v-40H6V0Z"/>
+  <path fill="#236663" d="M0-135-30-78H-19L-38-46H-25L-46-15H46L25-46H38L19-78H30Z"/>
+  <path fill="#143f40" d="M0-135V-15H46L25-46H38L19-78H30Z"/>
+  <path fill="#419484" filter="url(#lip)" d="M0-135-30-78H0ZM0-78-38-46H0Z"/>
+ </g>
+ <g id="leaf" filter="url(#lip)">
+  <path fill="#307d6d" d="M0 0Q-34-31 0-74Q33-39 0 0"/>
+  <path fill="#65ac85" d="M0 0Q-34-31 0-74Z"/>
+ </g>
+ <g id="bloom" filter="url(#lip)">
+  <path fill="#ff718c" d="M0-12C-27-36-34-3-14 0C-40 17-6 32 0 13C10 37 38 13 15 0C39-8 15-34 0-12"/>
+  <circle r="8" fill="#ffcc58"/>
+ </g>
+</defs>
+<g filter="url(#fiber)">
+<!-- A stack of landscape cutouts -->
+<ellipse cx="333" cy="451" rx="258" ry="32" fill="#67381a" opacity=".13" style="filter:blur(9px)"/>
+<path fill="#ded3f8" d="M73 334C3 172 141 34 290 66C465-34 639 130 576 316L469 411H142Z"/>
+<circle cx="187" cy="154" r="77" fill="#ffcb55" filter="url(#cut)"/>
+<use href="#cloud" transform="translate(57 120) scale(.92)"/>
+<use href="#cloud" transform="translate(476 145) scale(.79)"/>
+<path d="M126 269Q235 141 330 144T357 198C285 222 272 111 456 91" fill="none" stroke="#493664" stroke-dasharray="8 10" stroke-linecap="round" stroke-width="4"/>
+<g filter="url(#cut)">
+ <path fill="#9783cf" d="M305 344 457 173Q468 157 480 172L600 347Z"/>
+ <path fill="#b8a4ed" d="M305 344 457 173Q464 164 469 166L436 334Z"/>
+ <path fill="#fffaf0" filter="url(#lip)" d="M394 244 457 173Q468 157 480 172L532 248 489 226 469 245 443 222Z"/>
+ <path fill="#dccdf0" d="M469 166Q475 166 480 172L532 248 489 226 469 245 460 237Z"/>
+ <path fill="#52968b" d="M31 328 144 189Q152 177 162 188L287 343Z"/>
+ <path fill="#94ccb3" d="M31 328 144 189Q150 182 154 184L132 334Z"/>
+ <path fill="#fff4d9" filter="url(#lip)" d="M98 246 144 189Q152 177 162 188L216 254 163 232 144 250 131 231Z"/>
+</g>
+<path filter="url(#cut)" fill="#90c896" d="M48 369Q57 249 219 311Q253 273 362 301C440 270 568 245 594 359L519 425 126 426Z"/>
+<use href="#pine" transform="translate(526 392) scale(1.12)"/>
+<use href="#pine" transform="translate(583 405) scale(.82)"/>
+<use href="#pine" transform="translate(87 399) scale(.98)"/>
+<path filter="url(#cut)" fill="#579e78" d="M40 409Q108 318 230 376C361 400 512 302 605 397Q611 461 338 459Q58 463 40 409"/>
+<!-- Airliner with folded wings -->
+<g transform="translate(382 111) rotate(-19) scale(.94)" filter="url(#cut)">
+ <path fill="#e55040" d="M21 3 1-43H25L69 4ZM88 2 54-71H77L158 0Z"/>
+ <path fill="#fffbeb" d="M88 2 62-55H92L158 0Z"/>
+ <path fill="#ffe6cf" d="M0-6H182Q215-6 222 13Q221 30 151 31H51Q21 30 0-6Z"/>
+ <path fill="#fffaf0" d="M0-6H182Q215-6 222 13L220 16H20Z"/>
+ <path fill="#234549" d="M182-5H197L212 2H182Z"/>
+ <path d="M53 6H170" stroke="#1a3a3a" stroke-dasharray="1 15" stroke-width="7" stroke-linecap="round"/>
+ <path d="M34 21H216Q209 25 194 26H45Z" fill="#ff6b5a"/>
+ <path filter="url(#lip)" fill="#fffaf0" d="M106 14H161L69 80H42Z"/>
+ <path fill="#f15b49" d="M55 65H90L69 80H42Z"/>
+</g>
+<!-- Luggage -->
+<g transform="translate(253 246) rotate(5 140 100)" filter="url(#cut)">
+ <path d="M95 9V-23Q95-41 112-41H177Q193-41 193-23V8" fill="none" stroke="#663c32" stroke-width="16"/>
+ <rect y="8" width="283" height="197" rx="26" fill="#a0352a"/>
+ <rect width="270" height="194" rx="23" fill="#ff6b5a" stroke="#bc422d" stroke-width="2"/>
+ <rect x="10" y="10" width="249" height="174" rx="17" fill="none" stroke="#ffd2a0" stroke-dasharray="6 5" stroke-width="2"/>
+ <g filter="url(#lip)" fill="#813d2f">
+  <rect x="43" width="22" height="194"/><rect x="201" width="22" height="194"/>
+  <path d="M0 37V20Q0 0 23 0H37Q36 35 0 37M233 0H248Q270 0 270 22V37Q237 35 233 0M233 194Q236 159 270 157V172Q270 194 248 194Z"/>
+ </g>
+ <path d="M39 71H69V95H39ZM197 71H227V95H197Z" stroke="#ffd375" stroke-width="7" fill="none" filter="url(#lip)"/>
+ <g transform="translate(139 110) rotate(-14)" filter="url(#lip)">
+  <circle r="47" fill="#fff5d4"/><circle r="41" fill="#ffb084"/>
+  <circle cy="-17" r="14" fill="#fff4bc"/>
+  <path fill="#34736a" d="M-40 8-18-16 0 7 16-8 40 8Q33 41 0 41Q-34 39-40 8"/>
+  <path fill="#a4d4c5" d="M-38 14Q-24 5 0 14T38 14Q29 41 0 41Q-29 41-38 14"/>
+  <path stroke="#fffaf0" stroke-width="4" d="M-17 21H4M7 28H20"/>
+ </g>
+ <g transform="translate(185 -31) rotate(-20)" filter="url(#lip)">
+  <path fill="#ffd262" d="M0 0H29L39 16V65H-11V16Z"/><circle cx="14" cy="11" r="5" fill="#82372a"/>
+  <path stroke="#87452c" stroke-width="4" d="M0 33H29M0 43H20"/>
+ </g>
+</g>
+<!-- Perforated ticket and passport -->
+<g transform="translate(192 175) rotate(12)" filter="url(#cut)">
+ <rect width="139" height="204" rx="11" fill="#fff6dc"/>
+ <path fill="#ff4d8b" d="M0 30V11Q0 0 11 0H128Q139 0 139 11V30Z"/>
+ <path d="M16 50H76M16 64H63" stroke="#22514a" stroke-width="6"/>
+ <path d="M96 42V77M103 42V77M115 42V77M121 42V77" stroke="#443a3a" stroke-width="4"/>
+</g>
+<g transform="translate(128 225) rotate(-13 92 110) scale(1.09)">
+ <g filter="url(#cut)">
+  <rect x="6" y="1" width="170" height="220" rx="13" fill="#ffe5ac" stroke="#774931" stroke-width="2"/>
+  <rect width="170" height="220" rx="12" fill="#185453" stroke="#173535" stroke-width="2"/>
+  <path d="M2 205V13Q2 2 13 2H158" fill="none" stroke="#81af9d" stroke-width="2"/>
+  <path d="M14 1V219" stroke="#113e3f" stroke-width="4"/>
+  <rect x="23" y="11" width="136" height="198" rx="6" stroke="#f6cb71" stroke-width="1.6" fill="none"/>
+ </g>
+ <g transform="translate(91 101)" fill="none" stroke="#ffd476" stroke-width="4" filter="url(#cut)">
+  <circle r="45"/><ellipse rx="21" ry="45"/><path d="M-45 0H45M-38 -23Q0 -14 38 -23M-38 23Q0 14 38 23M0 -45V45"/>
+  <path d="M-16 175h32" transform="translate(0 -101)" stroke-width="8"/>
+ </g>
+</g>
+<g transform="translate(126 439)">
+ <use href="#leaf" transform="rotate(-66) scale(1.28)"/><use href="#leaf" transform="rotate(-20) scale(.94)"/><use href="#leaf" transform="rotate(55) scale(.74)"/>
+ <use href="#bloom" transform="translate(-22 -19) scale(.87)"/>
+</g>
+<g transform="translate(511 453)">
+ <use href="#leaf" transform="rotate(40) scale(1.45)"/><use href="#leaf" transform="rotate(80)"/><use href="#leaf" transform="rotate(-26) scale(.83)"/>
+ <use href="#bloom" transform="translate(24 -24)"/><use href="#bloom" transform="translate(-9 -12) scale(.65)"/>
+</g>
+</g>
+</svg>

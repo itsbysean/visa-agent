@@ -94,3 +94,35 @@ test.afterAll(() => {
   // Test result status remains in Playwright's report; this is only artifact metadata.
   fs.writeFileSync(path.join(evidence,'capture-metadata.json'), JSON.stringify({attempted_at:new Date().toISOString(),screenshots:fs.readdirSync(evidence).filter(name => name.endsWith('.png')),runner:'Playwright Chromium',viewports:['1440x1000','390x844'],source:'Synthetic demo; official visa requirements not verified.'},null,2));
 });
+
+test('paper artwork and mobile navigation work at narrow widths', async ({page}) => {
+  await page.setViewportSize({width:320, height:720});
+  await page.goto(home);
+  const menu = page.locator('.menu');
+  const nav = page.locator('#navigation');
+  await expect(nav).toBeHidden();
+  await menu.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(nav.locator('a').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(nav).toBeHidden();
+  await menu.click();
+  await nav.locator('a').last().click();
+  await expect(nav).toBeHidden();
+  await expect(page).toHaveURL(/#demo$/);
+  await page.locator('.journey').evaluate(image => image.decode());
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.fonts.check('500 36px Inter'))).toBe(true);
+  for (const width of [320, 768, 1024]) {
+    await page.setViewportSize({width, height:800});
+    for (const language of ['en', 'ko', 'ja', 'zh-CN']) {
+      await page.locator('#language').selectOption(language);
+      const frame = page.frameLocator('iframe');
+      await expect(frame.locator('html')).toHaveAttribute('lang',language);
+      for (const root of [page.locator('html'), frame.locator('html')]) {
+        expect(await root.evaluate(el => el.scrollWidth <= el.clientWidth + 1), language + ' ' + width).toBe(true);
+      }
+    }
+  }
+});
