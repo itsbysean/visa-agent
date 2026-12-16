@@ -317,3 +317,100 @@ test('refuses traversal in case IDs and symbolic links used as case files', t =>
   assert.match(result.stderr, /Refusing non-regular case file/);
   assert.equal(text(other), before);
 });
+
+test('create and validate reject completed tasks with unresolved blockers', t => {
+  const { plan, createArgs, create, draft } = workspace(t);
+  const folder = create();
+  for (const index of [0, 2]) {
+    const task = plan.tasks[index];
+    task.status = 'done';
+    if (index === 0) task.waiting_on = 'Confirm school';
+    const error = index === 0 ? /waiting item/ : /dependencies/;
+    assert.match(run('create', ...createArgs('blocked')).stderr, error);
+    fs.writeFileSync(path.join(folder, 'plan.json'), JSON.stringify(plan));
+    assert.match(run('validate', '--case', folder).stderr, error);
+    task.status = 'todo';
+    delete task.waiting_on;
+  }
+  const repair = run('replan', '--case', folder, '--plan', draft('repair.json', plan));
+  assert.equal(repair.status, 0, repair.stderr);
+  assert.equal(read(path.join(folder, 'plan.json')).tasks[2].status, 'needs_review');
+});
+
+test('replan reports direct and indirect progress affected by a changed prerequisite', t => {
+  const { plan, create, draft } = workspace(t);
+  const first = plan.tasks[0];
+  first.status = 'done';
+  plan.tasks = [first, { ...first, id: 'second', depends_on: [first.id] },
+    { ...first, id: 'third', depends_on: ['second'], status: 'in_progress' },
+    { ...first, id: 'independent' }];
+  const folder = create();
+  first.details = 'Different requirements';
+  const result = run('replan', '--case', folder, '--plan', draft('new.json', plan), '--show-changes');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).tasks.map(task => task.id), [first.id, 'second', 'third']);
+  const saved = read(path.join(folder, 'plan.json'));
+  assert.deepEqual(saved.tasks.map(task => task.status), ['needs_review', 'needs_review', 'needs_review', 'done']);
+  assert.deepEqual(saved.tasks.slice(0, 3).map(task => task.previous_status), ['done', 'done', 'in_progress']);
+});
+
+test('archive keeps the original source and evidence when an active source ID is reused', () => {
+  const { applicant, plan } = fixtures();
+  const source = plan.sources[0];
+  plan.tasks[1].evidence = [{ source_id: source.id, supports: 'Prior claim' }];
+  const next = structuredClone(plan);
+  next.tasks = [next.tasks[0]];
+  next.tasks[0].source_ids = [source.id];
+  next.sources[0].url = 'https://example.org/new';
+  next.sources.push({ ...source, id: source.id + '-archive-1' });
+  const result = merge(plan, next);
+  validate(applicant, result);
+  const archived = result.archived_tasks[0];
+  const [id] = archived.source_ids;
+  assert.equal(id, source.id + '-archive-2');
+  assert.equal(archived.evidence[0].source_id, id);
+  assert.equal(result.sources.find(item => item.id === id).url, source.url);
+  assert.equal(result.sources.find(item => item.id === source.id).url, next.sources[0].url);
+  const again = merge(result, next);
+  assert.deepEqual(again.archived_tasks, result.archived_tasks);
+  assert.deepEqual(again.sources, result.sources);
+});
+
+test('repeated edits, archival and restoration keep the original completion', () => {
+  const { plan } = fixtures();
+  plan.tasks = [plan.tasks[0]];
+  plan.tasks[0].status = 'done';
+  let saved = plan;
+  for (const details of ['First revision', 'Second revision']) {
+    const draft = structuredClone(saved);
+    draft.tasks[0].details = details;
+    saved = merge(saved, draft);
+    assert.equal(saved.tasks[0].previous_status, 'done');
+  }
+  const archived = merge(saved, { ...plan, tasks: [] });
+  assert.equal(merge(archived, plan).tasks[0].previous_status, 'done');
+});
+
+test('HTML and Markdown localize active and archived review reasons', () => {
+  const { applicant, plan } = fixtures();
+  const next = structuredClone(plan);
+  next.tasks.pop();
+  next.tasks[0].details = 'Revised';
+  const result = merge(plan, next);
+  result.tasks[1].review_reason = 'applicant_facts_changed';
+  for (const [language, expected] of [['en', 'Requirements or evidence'], ['ko', '요건 또는 근거'],
+    ['ja', '要件または根拠'], ['zh-CN', '要求或依据'], ['vi', 'Cần kiểm tra']]) {
+    applicant.language = language;
+    result.ui = { ...LABELS, needs_review: 'Cần kiểm tra' };
+    for (const output of render(applicant, result)) {
+      assert.ok(output.includes(expected));
+      assert.doesNotMatch(output, /requirements_changed|applicant_facts_changed|removed_from_current_plan/);
+      if (language === 'ko') {
+        assert.match(output, /신청인의 상황/);
+        assert.match(output, /현재 계획에서 제외/);
+      }
+    }
+  }
+  result.ui.requirements_changed = 'Yêu cầu đã thay đổi';
+  for (const output of render(applicant, result)) assert.match(output, /Yêu cầu đã thay đổi/);
+});

@@ -32,9 +32,26 @@ const OPTIONAL_LABELS = {
   single_source: ['Single official source', 'checked'],
 };
 const REVIEW_REASONS = {
-  requirements_changed: 'Requirements or evidence changed.',
-  applicant_facts_changed: 'Applicant circumstances changed.',
-  removed_from_current_plan: 'Removed from the current plan.',
+  en: {
+    requirements_changed: 'Requirements or evidence changed.',
+    applicant_facts_changed: 'Applicant circumstances changed.',
+    removed_from_current_plan: 'Removed from the current plan.',
+  },
+  ko: {
+    requirements_changed: '요건 또는 근거가 변경되었습니다.',
+    applicant_facts_changed: '신청인의 상황이 변경되었습니다.',
+    removed_from_current_plan: '현재 계획에서 제외되었습니다.',
+  },
+  ja: {
+    requirements_changed: '要件または根拠が変更されました。',
+    applicant_facts_changed: '申請者の状況が変わりました。',
+    removed_from_current_plan: '現在の計画から除外されました。',
+  },
+  zh: {
+    requirements_changed: '要求或依据已变更。',
+    applicant_facts_changed: '申请人的情况已发生变化。',
+    removed_from_current_plan: '已从当前计划中移除。',
+  },
 };
 const MATERIAL_TASK_FIELDS = [
   'title', 'phase', 'details', 'kind', 'due_on', 'due_kind', 'due_basis',
@@ -159,7 +176,13 @@ function validateTask(task, ids, checked) {
   }
 }
 
-function validate(applicant, plan) {
+function checkCompletion(task, active) {
+  requireThat(!task.waiting_on, `Resolve the waiting item before completing task: ${task.id}`);
+  requireThat(task.depends_on.every(id => active.get(id).status === 'done'),
+    `Complete dependencies first or replan incorrect dependencies: ${task.id}`);
+}
+
+function validate(applicant, plan, { checkProgress = true } = {}) {
   requireThat(isObject(applicant) && isObject(plan), 'Inputs must be objects');
   requireThat(applicant.schema_version === 1 && plan.schema_version === 1, 'schema_version must be 1');
   for (const key of ['display_name', 'destination', 'purpose', 'language']) {
@@ -169,7 +192,7 @@ function validate(applicant, plan) {
     'citizenships must be a nonempty string list');
   const ui = Object.hasOwn(plan, 'ui') ? plan.ui : {};
   requireThat(isObject(ui) && Object.entries(ui).every(([key, value]) =>
-    (Object.hasOwn(LABELS, key) || Object.hasOwn(OPTIONAL_LABELS, key)) && nonempty(value)),
+    (Object.hasOwn(LABELS, key) || Object.hasOwn(OPTIONAL_LABELS, key) || Object.hasOwn(REVIEW_REASONS.en, key)) && nonempty(value)),
   'ui must contain valid label overrides');
   if (applicant.language !== 'en') {
     requireThat(Object.keys(LABELS).every(key => Object.hasOwn(ui, key)),
@@ -209,14 +232,18 @@ function validate(applicant, plan) {
     visiting.delete(task.id);
     visited.add(task.id);
   }
-  for (const task of plan.tasks) visit(task);
+  for (const task of plan.tasks) {
+    visit(task);
+    if (checkProgress && task.status === 'done') checkCompletion(task, active);
+  }
 }
 
 function sourceContent(plan) {
   return new Map(plan.sources.map(({ checked_on, ...source }) => [source.id, source]));
 }
 
-function changeReport(oldPlan, newPlan, applicantChanged = false) {
+function changeReport(oldPlan, newPlan, mergedPlan, applicantChanged) {
+  const merged = byId(mergedPlan.tasks);
   const before = byId(oldPlan.tasks);
   const after = byId(newPlan.tasks);
   const archived = byId(oldPlan.archived_tasks ?? []);
@@ -238,7 +265,8 @@ function changeReport(oldPlan, newPlan, applicantChanged = false) {
     }
     const fields = MATERIAL_TASK_FIELDS.filter(field => different(prior[field], current[field]));
     const evidence = current.source_ids.filter(sid => changedSources.has(sid));
-    if (fields.length || evidence.length || applicantChanged) {
+    const reopened = prior.status !== 'needs_review' && merged.get(id).status === 'needs_review';
+    if (fields.length || evidence.length || applicantChanged || reopened) {
       tasks.push({
         id, title: current.title, change: 'review',
         fields: Object.fromEntries(fields.map(field => [field, { before: prior[field] ?? null, after: current[field] ?? null }])),
@@ -261,6 +289,46 @@ function markForReview(task, reason) {
   task.review_reason = reason;
 }
 
+function reviewDependents(tasks, roots) {
+  const children = new Map(tasks.map(task => [task.id, []]));
+  for (const task of tasks) {
+    for (const id of task.depends_on) children.get(id).push(task);
+  }
+  const affected = new Set(roots);
+  for (const id of affected) {
+    for (const child of children.get(id)) {
+      if (affected.has(child.id)) continue;
+      affected.add(child.id);
+      if (['done', 'in_progress'].includes(child.status)) markForReview(child, 'requirements_changed');
+    }
+  }
+}
+
+function preserveArchivedSources(oldPlan, result) {
+  const sources = byId(result.sources);
+  const needed = new Set(result.archived_tasks.flatMap(task => task.source_ids));
+  const reserved = new Set([...sources.keys(), ...needed]);
+  const renamed = new Map();
+  for (const source of oldPlan.sources) {
+    if (!needed.has(source.id) || !different(source, sources.get(source.id))) continue;
+    let id = source.id;
+    if (sources.has(id)) {
+      let index = 1;
+      while (reserved.has(`${source.id}-archive-${index}`)) index++;
+      id = `${source.id}-archive-${index}`;
+      reserved.add(id);
+      renamed.set(source.id, id);
+    }
+    result.sources.push({ ...structuredClone(source), id });
+  }
+  for (const task of result.archived_tasks) {
+    task.source_ids = task.source_ids.map(id => renamed.get(id) ?? id);
+    for (const citation of task.evidence ?? []) {
+      citation.source_id = renamed.get(citation.source_id) ?? citation.source_id;
+    }
+  }
+}
+
 function merge(oldPlan, newPlan) {
   const result = structuredClone(newPlan);
   const previous = byId([...oldPlan.tasks, ...(oldPlan.archived_tasks ?? [])]);
@@ -268,6 +336,7 @@ function merge(oldPlan, newPlan) {
   const activeAfter = byId(result.tasks);
   const oldSources = sourceContent(oldPlan);
   const newSources = sourceContent(newPlan);
+  const reopened = [];
   for (const task of result.tasks) {
     const prior = previous.get(task.id);
     if (!prior) continue;
@@ -275,16 +344,24 @@ function merge(oldPlan, newPlan) {
     task.status = prior.status;
     const changed = MATERIAL_TASK_FIELDS.some(field => different(prior[field], task[field])) ||
       task.source_ids.some(sid => different(oldSources.get(sid), newSources.get(sid)));
+    delete task.previous_status;
+    delete task.review_reason;
+    if (prior.previous_status != null) task.previous_status = prior.previous_status;
+    if (prior.review_reason) task.review_reason = prior.review_reason;
     if (changed || !activeBefore.has(task.id)) {
-      task.previous_status = prior.status;
       markForReview(task, 'requirements_changed');
-    } else if (task.kind === 'to_verify') {
-      task.status = 'needs_review';
-    } else if (prior.review_reason) {
-      task.review_reason = prior.review_reason;
-      if (Object.hasOwn(prior, 'previous_status')) task.previous_status = prior.previous_status;
+      reopened.push(task.id);
     }
   }
+  // Older case files could contain completed tasks with unresolved prerequisites.
+  for (const task of result.tasks) {
+    if (task.status === 'done' && (task.waiting_on ||
+        task.depends_on.some(id => activeAfter.get(id).status !== 'done'))) {
+      markForReview(task, 'requirements_changed');
+      reopened.push(task.id);
+    }
+  }
+  reviewDependents(result.tasks, reopened);
   result.archived_tasks = [];
   for (const [id, prior] of previous) {
     if (activeAfter.has(id)) continue;
@@ -292,10 +369,7 @@ function merge(oldPlan, newPlan) {
     markForReview(task, 'removed_from_current_plan');
     result.archived_tasks.push(task);
   }
-  const needed = new Set(result.archived_tasks.flatMap(task => task.source_ids));
-  for (const source of oldPlan.sources) {
-    if (needed.has(source.id) && !newSources.has(source.id)) result.sources.push(structuredClone(source));
-  }
+  preserveArchivedSources(oldPlan, result);
   return result;
 }
 
@@ -312,6 +386,11 @@ function render(applicant, plan) {
   const labels = { ...LABELS, ...plan.ui };
   for (const [key, [english, fallback]] of Object.entries(OPTIONAL_LABELS)) {
     labels[key] ??= applicant.language === 'en' ? english : labels[fallback];
+  }
+  const language = applicant.language.toLowerCase().split('-')[0];
+  function reviewReason(code) {
+    if (!Object.hasOwn(REVIEW_REASONS.en, code)) return labels.needs_review;
+    return labels[code] ?? REVIEW_REASONS[language]?.[code] ?? labels.needs_review;
   }
   const active = plan.tasks;
   const archived = plan.archived_tasks ?? [];
@@ -375,9 +454,7 @@ function render(applicant, plan) {
     if (dependencies.length) details.push(paragraph(`${labels.dependencies}: ${dependencies.join(', ')}`));
     if (waiting.length && task.status !== 'done') details.push(paragraph(`${labels.waiting_on}: ${waiting.join(', ')}`));
     if (task.review_reason) {
-      const reason = applicant.language === 'en' && Object.hasOwn(REVIEW_REASONS, task.review_reason)
-        ? REVIEW_REASONS[task.review_reason] : labels.needs_review;
-      details.push(paragraph(`${labels.review}: ${reason}`));
+      details.push(paragraph(`${labels.review}: ${reviewReason(task.review_reason)}`));
     }
     details.push(list(task.notes.map(esc)));
     if (task.verification) details.push(paragraph(labels[task.verification]));
@@ -443,7 +520,7 @@ function render(applicant, plan) {
       if (task.depends_on.length) summary.push(`  ${md(labels.dependencies)}: ${md(task.depends_on.join(', '))}`);
       summary.push(...deadlineLines(task).map(line => `  ${md(line)}`));
       if (task.waiting_on && task.status !== 'done') summary.push(`  ${md(labels.waiting_on)}: ${md(task.waiting_on)}`);
-      if (task.review_reason) summary.push(`  ${md(labels.review)}: ${md(task.review_reason)}`);
+      if (task.review_reason) summary.push(`  ${md(labels.review)}: ${md(reviewReason(task.review_reason))}`);
       summary.push(...task.notes.map(note => `  ${md(labels.notes)}: ${md(note)}`));
       if (task.verification) summary.push(`  ${md(labels[task.verification])}`);
       for (const { source, supports } of taskSources(task)) {
@@ -457,7 +534,7 @@ function render(applicant, plan) {
   if (archived.length) {
     summary.push('', `## ${md(labels.archived)}`, '');
     for (const task of archived) {
-      summary.push(`- ${md(task.title)} (${md(task.id)}) — ${md(task.review_reason ?? '')}`,
+      summary.push(`- ${md(task.title)} (${md(task.id)}) — ${md(reviewReason(task.review_reason))}`,
         ...task.notes.map(note => `  ${md(note)}`));
     }
   }
@@ -511,26 +588,8 @@ function update(plan, args) {
     requireThat(STATUSES.includes(args.status), 'Invalid status');
     requireThat(task.kind !== 'to_verify' || args.status === 'needs_review',
       'Verify official evidence with replan before completing this task');
-    if (args.status === 'done') {
-      requireThat(!task.waiting_on, 'Resolve the waiting item in the plan before completing this task');
-      requireThat(task.depends_on.every(id => tasks.get(id).status === 'done'),
-        'Complete dependencies first or replan incorrect dependencies');
-    } else {
-      const downstream = new Set([task.id]);
-      for (let size = 0; size !== downstream.size;) {
-        size = downstream.size;
-        for (const dependent of plan.tasks) {
-          if (dependent.depends_on.some(id => downstream.has(id))) downstream.add(dependent.id);
-        }
-      }
-      for (const id of downstream) {
-        const dependent = tasks.get(id);
-        if (id !== task.id && ['done', 'in_progress'].includes(dependent.status)) {
-          dependent.previous_status = dependent.status;
-          markForReview(dependent, 'requirements_changed');
-        }
-      }
-    }
+    if (args.status === 'done') checkCompletion(task, tasks);
+    else reviewDependents(plan.tasks, [task.id]);
     task.status = args.status;
     delete task.review_reason;
     delete task.previous_status;
@@ -585,7 +644,7 @@ function main(argv = process.argv.slice(2)) {
     const folder = fs.realpathSync(args.case);
     let applicant = read(caseFile(folder, 'student.json'));
     let plan = read(caseFile(folder, 'plan.json'));
-    validate(applicant, plan);
+    validate(applicant, plan, { checkProgress: command !== 'replan' });
     if (command === 'validate') {
       console.log('Valid:', folder);
       return 0;
@@ -596,18 +655,20 @@ function main(argv = process.argv.slice(2)) {
     if (command === 'replan') {
       const newApplicant = args.applicant ? read(args.applicant) : applicant;
       const newPlan = read(args.plan);
-      validate(newApplicant, newPlan);
+      // Replan inherits progress from the saved case. Render validates the merged state.
+      validate(newApplicant, newPlan, { checkProgress: false });
       requireThat(!Object.hasOwn(newApplicant, 'case_id') || newApplicant.case_id === applicant.case_id,
         'Cannot change case identity');
       newApplicant.case_id = applicant.case_id;
       const metadata = ['display_name', 'language', 'case_id'];
       const factsChanged = [...new Set([...Object.keys(applicant), ...Object.keys(newApplicant)])]
         .some(key => !metadata.includes(key) && different(applicant[key], newApplicant[key]));
-      if (args['show-changes']) report = { ...changeReport(plan, newPlan, factsChanged), dashboard };
-      plan = merge(plan, newPlan);
+      const prior = plan;
+      plan = merge(prior, newPlan);
       if (factsChanged) {
         for (const task of plan.tasks) markForReview(task, 'applicant_facts_changed');
       }
+      if (args['show-changes']) report = { ...changeReport(prior, newPlan, plan, factsChanged), dashboard };
       applicant = newApplicant;
     }
     save(folder, applicant, plan, true);

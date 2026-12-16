@@ -14,15 +14,30 @@ SKILL = ROOT / 'skills/visa-agent'
 CASE_SCRIPT = SKILL / 'scripts/visa_case.cjs'
 
 
-def zip_tree(source, output, prefix=''):
+# Package only public files. Cases can be stored under any directory name.
+SKILL_FILES = (
+    'SKILL.md', 'examples/applicant.json', 'examples/plan.json',
+    'references/data-contract.md', 'references/new-zealand.md', 'references/research.md',
+    'scripts/visa_case.cjs', 'templates/dashboard.html',
+)
+SITE_FILES = ('favicon.svg', 'index.html', 'site-config.js', 'site.js', 'styles.css', 'translations.js')
+PROJECT_FILES = (
+    '.github/workflows/pages.yml', '.github/workflows/verify.yml', '.gitignore',
+    '.openai/hosting.json', 'LICENSE', 'README.md', 'docs/PUBLISHING.md', 'docs/verification.md',
+    'package-lock.json', 'package.json', 'playwright.config.js', 'tests/browser/site.spec.js',
+    'tests/cases.test.cjs', 'tests/site-dom.test.cjs', 'tests/test_distribution.py', 'tools/build_site.py',
+    *(f'skills/visa-agent/{name}' for name in SKILL_FILES),
+    *(f'website/{name}' for name in SITE_FILES),
+)
+
+
+def zip_public_files(source, output, files):
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(source.rglob('*')):
-            rel = path.relative_to(source)
-            if not path.is_file() or any(p in {'.git', '.history', '__pycache__', 'node_modules', 'dist', 'evidence', 'test-results', 'playwright-report'} for p in rel.parts):
-                continue
-            if 'preview' in rel.parts or path.suffix in {'.zip', '.pyc'}:
-                continue
-            archive.write(path, str(Path(prefix) / rel))
+        for name in files:
+            path = source / name
+            if path.resolve() != path or not path.is_file():
+                raise ValueError(f'Expected a regular public file: {name}')
+            archive.write(path, f'visa-agent/{name}')
 
 
 def main():
@@ -35,9 +50,8 @@ def main():
         parser.error('Invalid repository name')
     output = ROOT / 'dist'
     output.mkdir(exist_ok=True)
-    for source in (ROOT / 'website').iterdir():
-        if source.is_file():
-            shutil.copy2(source, output / source.name)
+    for name in SITE_FILES:
+        shutil.copy2(ROOT / 'website' / name, output / name)
     (output / '.nojekyll').touch()
     (output / 'site-config.js').write_text('window.VISA_AGENT_CONFIG = ' + json.dumps({'repository': args.repository}) + ';\n', encoding='utf-8')
     applicant = json.loads((SKILL / 'examples/applicant.json').read_text(encoding='utf-8'))
@@ -86,8 +100,8 @@ def main():
                 shutil.copy2(file, demo / file.name)
     downloads = output / 'downloads'
     downloads.mkdir(exist_ok=True)
-    zip_tree(SKILL, downloads / 'visa-agent-skill.zip', 'visa-agent')
-    zip_tree(ROOT, downloads / 'visa-agent.zip', 'visa-agent')
+    zip_public_files(SKILL, downloads / 'visa-agent-skill.zip', SKILL_FILES)
+    zip_public_files(ROOT, downloads / 'visa-agent.zip', PROJECT_FILES)
     print(output / 'index.html')
 
 
