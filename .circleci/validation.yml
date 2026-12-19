@@ -1,0 +1,38 @@
+version: 2.1
+
+jobs:
+  visa-validation:
+    docker:
+      - image: cimg/python:3.12-node
+    resource_class: medium
+    environment:
+      CI: 'true'
+    steps:
+      - checkout
+      - run:
+          name: Verify skill and build the site locally
+          command: |
+            npm ci
+            npm test
+            python3 -m unittest discover -s tests
+            python3 tools/build_site.py --repository itsbysean/visa-agent
+            npm run test:site
+      - run:
+          name: Check Chromium and capture browser evidence
+          command: |
+            npx playwright install --with-deps chromium
+            npm run test:browser
+      - store_artifacts:
+          path: evidence
+          destination: browser-evidence
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+
+workflows:
+  visa-checks:
+    jobs:
+      - visa-validation

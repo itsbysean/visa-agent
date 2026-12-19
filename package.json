@@ -11,6 +11,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",
-    "jsdom": "26.1.0"
+    "jsdom": "31.1.0"
   }
 }

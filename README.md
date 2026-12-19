@@ -50,6 +50,8 @@ Keep real cases and `.history` backups out of version control because they can c
 
 The homepage is available in English, Korean, Japanese, and Simplified Chinese. The repository build uses Python 3.10+ to package website downloads.
 
+For repository tests, use Node.js `^22.22.2 || ^24.15.0 || >=26.0.0` to run jsdom. The installed skill still runs on Node.js 22.20 or later without jsdom.
+
 ```text
 skills/visa-agent/
   SKILL.md                 # Skill entry point discovered by the CLI
